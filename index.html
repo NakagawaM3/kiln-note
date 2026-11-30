@@ -48,13 +48,14 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;pad
 .setpill{position:relative;z-index:1;display:inline-flex;align-items:center;gap:7px;font:inherit;font-weight:700;font-size:.82rem;letter-spacing:.1em;color:var(--ink);background:var(--paper);border:var(--line);border-radius:99px;height:36px;padding:0 14px 0 12px;cursor:pointer;white-space:nowrap}
 .setpill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--lav);border:1.2px solid var(--ink)}
 .setpill[aria-pressed="true"]::before{background:var(--ink)}
-.mini{position:absolute;left:50%;top:-27px;width:38px;height:34px;margin-left:-19px;z-index:0;pointer-events:none;overflow:visible}
+.testband{position:sticky;top:0;z-index:50;text-align:center;font-size:.75rem;letter-spacing:.1em;padding:3px 0;background:var(--lemon);border-bottom:1px solid var(--ink)}
+.peeker{position:absolute;left:50%;top:-31px;width:44px;height:39px;margin-left:-22px;z-index:0;pointer-events:none;overflow:visible}
 @media (prefers-reduced-motion:no-preference){
   /* 開いたときに1回顔を出し、はじめの3回だけ跳ねて、あとは静かにする（見張り中に目を取られないように） */
-  .mini{transform:translateY(18px);animation:peekup .55s cubic-bezier(.3,1.6,.5,1) .7s forwards,hop 7s ease-in-out 2.2s 3}
+  .peeker{transform:translateY(18px);animation:peekup .55s cubic-bezier(.3,1.6,.5,1) .7s forwards,hop 7s ease-in-out 2.2s 3}
   @keyframes peekup{to{transform:translateY(0)}}
   @keyframes hop{0%,86%,100%{transform:translateY(0) rotate(0)}90%{transform:translateY(-4px) rotate(-8deg)}94%{transform:translateY(0) rotate(6deg)}}
-  .mini .eye{transform-box:fill-box;transform-origin:center;animation:blinkE 5.5s 1.6s infinite}
+  .peeker .eye{transform-box:fill-box;transform-origin:center;animation:blinkE 5.5s 1.6s infinite}
   @keyframes blinkE{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
 }
 /* 飾りの図形：見出しの右の専用の席（幅70px）。見出しと説明はこの席に入らない幅にしてある */
@@ -220,7 +221,7 @@ nav button[aria-selected="true"] i{background:var(--c);border-color:var(--ink)}
   </div>
   <header>
     <div class="brand"><span class="dot"></span>窯のノート<small id="sync">…</small></div>
-    <span class="setC" id="gearBox"><button type="button" class="setpill" id="gear" aria-pressed="false">設定</button><svg class="mini" viewBox="0 6 80 60" aria-hidden="true">
+    <span class="setC" id="gearBox"><button type="button" class="setpill" id="gear" aria-pressed="false">設定</button><svg class="peeker" viewBox="0 6 80 60" aria-hidden="true">
       <path d="M8 24 Q8 60 40 60 Q72 60 72 24 Z" fill="#fcfbf8"/>
       <path d="M8 24 Q8 31 9.5 35 Q14 31 18 36 Q22 42 27 35 Q32 29 37 34 Q42 40 47 33 Q52 28 57 35 Q61 40 65 34 Q69 30 70.5 35 Q72 31 72 24 Z" fill="var(--lav)"/>
       <path d="M8 24 Q8 60 40 60 Q72 60 72 24" fill="none" stroke="#1f1f1d" stroke-width="2.6" stroke-linejoin="round"/>
@@ -333,7 +334,11 @@ nav button[aria-selected="true"] i{background:var(--c);border-color:var(--ink)}
 </nav>
 
 <script>
-const KEY='kiln-note-v1';
+// 試験版かどうかは開いている場所で決まる（11/27）。本番の保存の名前は今までと同じ kiln-note-…
+const TEST=/\/kiln-note-test\//.test(location.pathname)||location.protocol==='file:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const NS=TEST?'kiln-test-':'kiln-note-';
+const KEY=NS+'v1';
+if(TEST)document.addEventListener('DOMContentLoaded',()=>{const b=document.createElement('div');b.className='testband';b.textContent='試験版（本番の記録とは別です）';document.body.prepend(b);document.title='【試験版】'+document.title});
 const TONE={fire:'var(--coral)',log:'var(--lemon)',guide:'var(--aqua)',set:'var(--lav)'};
 const OPT={temps:[300,350,400,450],door:['少し','指1本','指2本','指3本'],
   clay:['磁器'],glaze:['ケイ基礎','無鉛絵の具','ブライト金6%'],
@@ -808,13 +813,13 @@ let cur='fire';
 function decoState(){document.body.classList.toggle('running',cur==='fire'&&!!act())}
 function show(t){if(t!=='set')earStop();cur=t;document.documentElement.style.setProperty('--tone',TONE[t]);
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===t)));
-  ['fire','log','guide','set'].forEach(n=>$('p-'+n).hidden=n!==t);decoState();$('gear').textContent=t==='set'?'閉じる':'設定';$('gear').setAttribute('aria-pressed',String(t==='set'));try{localStorage.setItem('kiln-note-tab3',t)}catch(e){}window.scrollTo(0,0)}
+  ['fire','log','guide','set'].forEach(n=>$('p-'+n).hidden=n!==t);decoState();$('gear').textContent=t==='set'?'閉じる':'設定';$('gear').setAttribute('aria-pressed',String(t==='set'));try{localStorage.setItem(NS+'tab3',t)}catch(e){}window.scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 $('gear').onclick=()=>show(cur==='set'?'fire':'set');
 function renderAll(){renderFire();renderLog();renderGuide();renderPeople();renderPrograms();renderRequests()}
 // ===== 保存先（スプレッドシート）とのやりとり =====
 // 変更はまず端末に置き、順番に送る。送れなかった分は端末に残して、あとで送り直す。
-const CFGK='kiln-note-cfg',QK='kiln-note-queue';
+const CFGK=NS+'cfg',QK=NS+'queue';
 let CFG=null;try{CFG=JSON.parse(localStorage.getItem(CFGK))}catch(e){}
 let Q=[];try{Q=JSON.parse(localStorage.getItem(QK))||[]}catch(e){}
 const saveQ=()=>{try{localStorage.setItem(QK,JSON.stringify(Q))}catch(e){}};
@@ -859,7 +864,7 @@ $('cfgReset').onclick=e=>{if(!cfgArm){cfgArm=true;e.target.textContent='本当�
   try{[CFGK,QK,KEY].forEach(k=>localStorage.removeItem(k))}catch(x){}CFG=null;Q=[];S=seed();refreshProgs();cfgArm=false;e.target.textContent='つなぎ直す';showSetup()};
 {const hp=new URLSearchParams(location.hash.slice(1));if(hp.get('u')){$('cfgUrl').value=hp.get('u');history.replaceState(null,'',location.pathname+location.search)}}
 
-let first='fire';try{first=localStorage.getItem('kiln-note-tab3')||'fire'}catch(e){}
+let first='fire';try{first=localStorage.getItem(NS+'tab3')||'fire'}catch(e){}
 function start(){
   $('p-setup').hidden=true;document.querySelector('nav').hidden=false;$('gearBox').hidden=false;
   $('cfgInfo').textContent=`スプレッドシートにつながっています（…${CFG.url.slice(-14,-5)}）`;
